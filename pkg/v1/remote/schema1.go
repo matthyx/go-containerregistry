@@ -72,11 +72,13 @@ func (s *schema1) ConfigName() (v1.Hash, error) {
 
 func (s *schema1) ConfigFile() (*v1.ConfigFile, error) {
 	configFile := &v1.ConfigFile{
-		Architecture: s.descriptor.Platform.Architecture,
-		OS:           s.descriptor.Platform.OS,
 		RootFS: v1.RootFS{
 			Type: "layers",
 		},
+	}
+	if s.descriptor.Platform != nil {
+		configFile.Architecture = s.descriptor.Platform.Architecture
+		configFile.OS = s.descriptor.Platform.OS
 	}
 	layers, err := s.Layers()
 	if err != nil {
