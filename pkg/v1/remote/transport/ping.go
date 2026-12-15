@@ -59,7 +59,20 @@ func Ping(ctx context.Context, reg name.Registry, t http.RoundTripper) (*Challen
 }
 
 func pingSingle(ctx context.Context, reg name.Registry, t http.RoundTripper, scheme string) (*Challenge, error) {
-	client := http.Client{Transport: t}
+	client := http.Client{
+		Transport: t,
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			if len(via) > 0 &&
+				via[len(via)-1].URL.Scheme == "https" &&
+				req.URL.Scheme == "http" {
+				return fmt.Errorf("refusing registry redirect: scheme downgrade from https to http")
+			}
+			if len(via) >= 10 {
+				return fmt.Errorf("stopped after 10 redirects")
+			}
+			return nil
+		},
+	}
 	url := fmt.Sprintf("%s://%s/v2/", scheme, reg.RegistryStr())
 	req, err := http.NewRequest(http.MethodGet, url, nil)
 	if err != nil {
